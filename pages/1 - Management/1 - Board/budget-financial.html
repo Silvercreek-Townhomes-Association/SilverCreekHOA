@@ -8,25 +8,52 @@ nav_order: 2
 
     <h2>Annual Budget</h2>
 
-    <p>
-        <strong>2026 Budget</strong><br>
-    </p>
+    {% assign all_files = site.static_files | where_exp: "file", "file.path contains 'HOA-Documents/Financial'" %}
+    {% assign budgets = "" | split: "" %}
+    {% for file in all_files %}
+        {% if file.extname == ".pdf" %}
+            {% assign budgets = budgets | push: file %}
+        {% endif %}
+    {% endfor %}
 
-    <div class="pdf-container-card">
-        <div class="pdf-toolbar">
-            <div class="pdf-toolbar-actions">
-                <a href="{{ '/HOA-Documents/Financial/Budget-Summary-2026.pdf' | relative_url }}" download class="pdf-toolbar-action">📥 Download</a>
-                <a href="{{ '/HOA-Documents/Financial/Budget-Summary-2026.pdf' | relative_url }}" target="_blank" class="pdf-toolbar-action">↗ Full Screen</a>
+    {% assign latest = budgets | sort: "basename" | reverse | first %}
+
+    {% if latest %}
+        {% assign file = latest %}
+        {% assign base = file.basename | remove: ".pdf" %}
+        {% assign parts = base | split: "-" %}
+        {% assign last = parts.last %}
+        {% assign cleaned = base | replace: "-", " " | strip %}
+
+        {% if base contains "Budget" and last.size == 4 %}
+            {% assign label = last | append: " Budget" %}
+        {% else %}
+            {% assign label = cleaned %}
+        {% endif %}
+
+        <p>
+            <strong>{{ label }}</strong><br>
+        </p>
+
+        <div class="pdf-container-card">
+            <div class="pdf-toolbar">
+                <div class="pdf-toolbar-actions">
+                    <a href="{{ file.path | uri_escape | relative_url }}" download class="pdf-toolbar-action">📥 Download</a>
+                    <a href="{{ file.path | uri_escape | relative_url }}" target="_blank" class="pdf-toolbar-action">↗ Full Screen</a>
+                </div>
+            </div>
+            <div class="pdf-wrapper">
+                <div class="pdf-render-container" data-pdf-embed="{{ file.path | uri_escape | relative_url }}">
+                    <p class="pdf-loading">Loading document...</p>
+                </div>
             </div>
         </div>
-        <div class="pdf-wrapper">
-            <div class="pdf-render-container" data-pdf-embed="{{ '/HOA-Documents/Financial/Budget-Summary-2026.pdf' | relative_url }}">
-                <p class="pdf-loading">Loading document...</p>
-            </div>
-        </div>
-    </div>
 
-    <hr>
+        <hr>
+    {% else %}
+        <p>Annual budget not available yet.</p>
+        <hr>
+    {% endif %}
 
     <h3 style="margin-top:30px;">Reserve Study</h3>
 
