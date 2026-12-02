@@ -5,57 +5,79 @@ nav_order: 1
 ---
 
 <section class="container">
-  <h2>2026 Silver Creek Townhomes Board of Trustees</h2>
-
   {% assign txt_page = site.pages | where: "name", "Board-of-Trustees.txt" | first %}
+
+  <h2>{{ txt_page.year }} Silver Creek Townhomes Board of Trustees</h2>
 
   {% if txt_page %}
     {% capture newline %}
 {% endcapture %}
-    {% assign lines = txt_page.content | split: newline %}
-    {% assign in_person = false %}
-    {% assign expect_first = true %}
+    {% assign lines = txt_page.content | append: newline | append: "~END~" | split: newline %}
 
+    {% comment %}Pre-pass: build "Last~~Name~~Role~~block" per person{% endcomment %}
+    {% assign people = "" | split: "" %}
+    {% assign rec = "" %}
     {% for line in lines %}
       {% assign clean = line | strip %}
-
-      {% if clean == "" %}
-        {% if in_person %}</p>{% endif %}
-        {% assign in_person = false %}
-        {% assign expect_first = true %}
-
-      {% elsif clean == "---" %}
-        {% comment %}ignore separators / front matter remnants{% endcomment %}
-
-      {% elsif clean contains "Officers of the Association" or clean contains "Trustees" %}
-        {% if in_person %}</p>{% endif %}
-        {% assign in_person = false %}
-        <h3>{{ clean }}</h3>
-        {% assign expect_first = true %}
-
-      {% elsif expect_first %}
-        <p><strong>{{ clean }}</strong><br>
-        {% assign in_person = true %}
-        {% assign expect_first = false %}
-
-      {% elsif clean contains "Phone:" %}
-        {% assign phone_num = clean | replace: "Phone:", "" | strip %}
-        Phone: <a href="tel:{{ phone_num | remove: '-' }}">{{ phone_num }}</a><br>
-
-      {% elsif clean contains "@" %}
-        <a href="mailto:{{ clean }}">{{ clean }}</a><br>
-
-      {% else %}
-        {{ clean }}<br>
+      {% if clean == "" or clean == "~END~" %}
+        {% if rec contains "Phone:" %}
+          {% assign first_raw = rec | split: newline | first %}
+          {% assign norm = first_raw | replace: " — ", "|" | replace: " – ", "|" | replace: " - ", "|" | replace: " (", "|" | replace: ")", "" %}
+          {% assign parts = norm | split: "|" %}
+          {% assign nm = parts[0] | strip %}
+          {% assign role = parts[1] | strip %}
+          {% assign last = nm | split: " " | last %}
+          {% assign entry = last | append: "~~" | append: nm | append: "~~" | append: role | append: "~~" | append: rec %}
+          {% assign people = people | push: entry %}
+        {% endif %}
+        {% assign rec = "" %}
+      {% elsif clean != "---" %}
+        {% assign rec = rec | append: clean | append: newline %}
       {% endif %}
     {% endfor %}
+    {% assign people = people | sort %}
 
-    {% if in_person %}</p>{% endif %}
+    {% comment %}Output everyone sorted by last name, role removed{% endcomment %}
+    {% for person in people %}
+      {% assign f = person | split: "~~" %}
+      {% assign plines = f[3] | split: newline %}
+      {% assign expect_first = true %}
+      {% for line in plines %}
+        {% assign clean = line | strip %}
+        {% if clean == "" %}
+        {% elsif expect_first %}
+          <p><strong>{{ f[1] }}</strong><br>
+          {% assign expect_first = false %}
+        {% elsif clean contains "Phone:" %}
+          {% assign phone_num = clean | replace: "Phone:", "" | strip %}
+          Phone: <a href="tel:{{ phone_num | remove: '-' }}">{{ phone_num }}</a><br>
+        {% elsif clean contains "@" %}
+          <a href="mailto:{{ clean }}">{{ clean }}</a><br>
+        {% else %}
+          {{ clean }}<br>
+        {% endif %}
+      {% endfor %}
+      </p>
+    {% endfor %}
+
+    <h3>{{ txt_page.year }} Officers of the Association</h3>
+    <p>
+    {% assign roles = "president,vicepresident,secretary,treasurer" | split: "," %}
+    {% for key in roles %}
+      {% for person in people %}
+        {% assign f = person | split: "~~" %}
+        {% assign rkey = f[2] | downcase | remove: " " | remove: "-" %}
+        {% if rkey == key %}
+          <strong>{{ f[2] }}:</strong> {{ f[1] }}<br>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+    </p>
   {% else %}
     <p><em>Board details are currently unavailable.</em></p>
   {% endif %}
 
   <hr>
 
-  <p><strong>Note:</strong> Trustees are elected to 3-year terms. Appointed trustees fill the remaining term of a vacated position.</p>
+  <p><strong>Note:</strong> Trustees are elected to 3-year terms. Appointed trustees fill the remaining term of a vacated position. The Board of Trustees appoints Officers of the Association following each Annual Meeting.</p>
 </section>
